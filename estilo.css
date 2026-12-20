@@ -95,3 +95,7 @@ kbd { font: 11px Tahoma, sans-serif; border: 1px solid #888; border-bottom-width
 .anuncio-enlace:hover img { outline: 2px solid #f5e400; }
 .anuncio-boton { display: inline-block; margin-top: 4px; padding: 2px 10px; border: 1px solid #11135a; border-radius: 3px;
   background: linear-gradient(#fff86a, #f5e400 50%, #d9c400 51%, #fff36a); color: #11135a; font-weight: bold; }
+
+.listo { color: #1c7a1c; font-weight: bold; }
+.sha { font-size: 11px; color: #444; word-break: break-all; }
+.sha code { font-size: 11px; }
