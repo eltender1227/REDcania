@@ -1,0 +1,101 @@
+/* REDcania: estilo de web de programas de los 2000 (barras con degradado, pestañas con rejilla, cajas) */
+* { box-sizing: border-box; }
+html { background: #e8e8e8; }
+body { margin: 0; padding: 8px 0 20px; font: 13px Verdana, Tahoma, Arial, sans-serif; color: #111; }
+a { color: #8a0e12; }
+a:hover { color: #e0141c; }
+
+#pagina { max-width: 1220px; margin: 0 auto; background: #fff; border: 1px solid #9a9a9a; padding: 10px 24px 14px; }
+
+/* --- cabecera --- */
+#cabecera { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.logo { text-decoration: none; display: inline-block; padding: 4px 0 2px; }
+.logo-nombre { display: block; font: italic 900 42px/1 'Arial Black', Impact, sans-serif; color: #fff; letter-spacing: -1px;
+  -webkit-text-stroke: 2px #2a0002;
+  text-shadow: 2px 2px 0 #2a0002, 3px 3px 0 #000, 0 0 10px rgba(217,31,38,.55); }
+.logo-nombre .rojo { color: #ff2a2f; }
+.logo-lema { display: block; margin: 2px 0 0 26px; font: italic 900 15px 'Arial Black', Impact, sans-serif; color: #ffcf2e;
+  -webkit-text-stroke: 1px #5a0800; text-shadow: 1px 1px 0 #5a0800, 2px 2px 0 #000; }
+
+.cuadro-enlaces { display: flex; align-items: center; border: 1px solid #555; padding: 4px 10px 4px 4px; gap: 10px; }
+.disco { width: 84px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font: bold 12px Tahoma, sans-serif; color: #fff; text-shadow: 1px 1px 0 #000;
+  background: radial-gradient(circle at 50% 45%, #fff 0 6%, #aaa 7% 9%, #ff6b6f 10%, #c3141b 55%, #5a0004 100%); }
+.cuadro-enlaces ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto auto; gap: 3px 16px; }
+.cuadro-enlaces li { font: bold 10px Tahoma, sans-serif; display: flex; align-items: center; gap: 5px; }
+.cuadro-enlaces a { color: #222; text-decoration: none; }
+.cuadro-enlaces a:hover { text-decoration: underline; }
+.bola { width: 11px; height: 11px; border-radius: 50%; border: 1px solid #666; display: inline-block; }
+.b1 { background: radial-gradient(circle at 35% 35%, #fff, #e0141c 60%); }
+.b2 { background: radial-gradient(circle at 35% 35%, #fff, #2b8a2b 60%); }
+.b3 { background: radial-gradient(circle at 35% 35%, #fff, #e0a90f 60%); }
+.b4 { background: radial-gradient(circle at 35% 35%, #fff, #3a6fd0 60%); }
+
+/* --- barra de menu --- */
+.barra-menu { position: relative; margin: 14px 0 18px; display: flex; align-items: center; }
+.barra-menu nav { flex: 1; padding: 5px 10px; border: 1px solid #5a0004; border-radius: 2px;
+  background: linear-gradient(#ff8f92, #e0141c 45%, #a3161b 55%, #e8343a);
+  color: #fff; font: bold 13px Verdana, sans-serif; text-shadow: 1px 1px 0 #5a0004; }
+.barra-menu nav a { color: #fff; text-decoration: none; }
+.barra-menu nav a:hover { text-decoration: underline; color: #ffe; }
+.tope { width: 12px; height: 22px; background: linear-gradient(90deg, #888, #ddd, #888); border: 1px solid #666; }
+.tope.izq { border-radius: 11px 0 0 11px; margin-right: -2px; }
+.tope.der { border-radius: 0 11px 11px 0; margin-left: -2px; }
+
+/* --- columnas --- */
+#columnas { display: grid; grid-template-columns: 208px 1fr; gap: 26px; align-items: start; }
+
+/* pestana: rejilla gris + titulo con degradado + rejilla gris */
+.pestana { display: flex; align-items: stretch; height: 26px; }
+.rejilla { width: 40px; border: 1px solid #777; border-bottom: none;
+  background: #c9c9c9 radial-gradient(#666 0.8px, transparent 1px) 0 0 / 4px 4px;
+  clip-path: polygon(30% 0, 100% 0, 100% 100%, 0 100%); }
+.rejilla:last-child { clip-path: polygon(0 0, 70% 0, 100% 100%, 0 100%); }
+.titulo-pestana { flex: 1; display: flex; align-items: center; padding: 0 8px; border: 1px solid #5a0004; border-bottom: none;
+  background: linear-gradient(#ff8f92, #e0141c 45%, #a3161b 55%, #e8343a);
+  color: #fff; font: bold 13px Verdana, sans-serif; text-shadow: 1px 1px 0 #5a0004; }
+#lateral .titulo-pestana { flex: 0 0 auto; }
+#lateral .pestana { justify-content: center; }
+#lateral .rejilla { flex: 1; }
+.iconos { gap: 10px; justify-content: center; padding: 0 14px; }
+.iconos i { width: 14px; height: 14px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 18%, #999 20% 26%, #f4f4f4 28%, #bbb 100%); border: 1px solid #555; }
+.marco { border: 1px solid #555; background: #fff; }
+.cuerpo { padding: 10px 14px 6px; line-height: 1.45; }
+section { margin-bottom: 22px; }
+
+/* --- cajas del lateral --- */
+#lateral .marco { padding: 8px; }
+.caja { border: 1px solid #555; margin-bottom: 12px; }
+.caja h3 { margin: 0; padding: 4px 6px; font: bold 13px Verdana, sans-serif; background: #ececec; border-bottom: 1px solid #555; }
+.caja p, .caja ul { margin: 0; padding: 6px; font-size: 12px; }
+.lista-chica { list-style: square; padding-left: 22px !important; }
+.centro { text-align: center; }
+.boton-descarga { display: inline-block; text-decoration: none; padding: 6px 14px; border: 1px solid #5a0004; border-radius: 3px;
+  background: linear-gradient(#fff, #ffd9da 50%, #ffb3b6 51%, #fff0f0); color: #8a0e12; font: bold 13px Verdana, sans-serif; }
+.boton-descarga small { font-weight: normal; font-size: 10px; color: #444; }
+
+/* --- contenido --- */
+.con-captura { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+.funciones { flex: 1 1 360px; padding-left: 22px; }
+.funciones li { margin-bottom: 5px; }
+.captura img { border: 1px solid #888; box-shadow: 4px 4px 0 #bbb; max-width: 100%; height: auto;
+  -webkit-mask: linear-gradient(90deg, #000 92%, transparent); }  /* borde "rasgado" a la derecha, como en las webs de antes */
+.captura-grande { max-width: 100%; border: 1px solid #888; box-shadow: 4px 4px 0 #bbb; }
+.pie { font-size: 11px; color: #555; }
+.aviso { background: #fff7d6; border: 1px solid #d9c25a; padding: 5px 8px; font-size: 12px; }
+.fecha { font-weight: bold; color: #8a0e12; margin-bottom: 2px; }
+.tabla { border-collapse: collapse; margin: 6px 0 10px; font-size: 12px; }
+.tabla th, .tabla td { border: 1px solid #888; padding: 4px 10px; text-align: left; }
+.tabla th { background: linear-gradient(#f4f4f4, #d9d9d9); }
+.pronto { color: #b06a00; font-weight: bold; }
+kbd { font: 11px Tahoma, sans-serif; border: 1px solid #888; border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; background: #f6f6f6; }
+
+#pie { margin-top: 6px; padding-top: 8px; border-top: 1px solid #bbb; text-align: center; font-size: 11px; color: #555; line-height: 1.6; }
+
+@media (max-width: 760px) {
+  #pagina { padding: 8px 10px; }
+  #columnas { grid-template-columns: 1fr; }
+  #lateral { order: 2; }
+  .logo-nombre { font-size: 32px; }
+}

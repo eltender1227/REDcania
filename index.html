@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REDcania - El reproductor de .camrec</title>
+<meta name="description" content="REDcania: abre, mira y convierte las grabaciones .camrec de Camtasia Studio 8 y anteriores sin tener Camtasia.">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="pagina">
+
+  <div id="cabecera">
+    <a href="#inicio" class="logo">
+      <span class="logo-nombre"><span class="rojo">RED</span>cania</span>
+      <span class="logo-lema">The Old Recording Player!</span>
+    </a>
+    <div class="cuadro-enlaces">
+      <div class="disco">.camrec</div>
+      <ul>
+        <li><span class="bola b1"></span><a href="#novedades">NOVEDADES</a></li>
+        <li><span class="bola b2"></span><a href="#descargas">DESCARGAS</a></li>
+        <li><span class="bola b3"></span><a href="#ayuda">AYUDA</a></li>
+        <li><span class="bola b4"></span><a href="https://github.com/eltender1227/REDcania">CÓDIGO</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="barra-menu">
+    <span class="tope izq"></span>
+    <nav>&raquo; <a href="#novedades">Novedades</a> | <a href="#descargas">Descargas</a> | <a href="#cambios">Cambios</a> | <a href="#capturas">Capturas</a> | <a href="#ayuda">Ayuda</a> | <a href="https://github.com/eltender1227/REDcania/issues">Reportar un fallo</a> | <a href="https://github.com/eltender1227/REDcania">GitHub</a></nav>
+    <span class="tope der"></span>
+  </div>
+
+  <div id="columnas">
+
+    <!-- ===== columna lateral ===== -->
+    <aside id="lateral">
+      <div class="pestana"><span class="rejilla"></span><span class="titulo-pestana iconos"><i></i><i></i><i></i></span><span class="rejilla"></span></div>
+      <div class="marco">
+        <div class="caja">
+          <h3>Info</h3>
+          <p>Versión actual: 1.0<br>Estado: en preparación</p>
+        </div>
+        <div class="caja">
+          <h3>Descargar</h3>
+          <p class="centro"><a class="boton-descarga" href="#descargas">Descargar<br><small>Windows &middot; Linux &middot; Mac</small></a></p>
+        </div>
+        <div class="caja">
+          <h3>Abre</h3>
+          <ul class="lista-chica">
+            <li><b>.camrec</b> (Camtasia 8 y anteriores)</li>
+            <li>.avi .mp4 .mkv .mov .wmv</li>
+            <li>Subtítulos .srt</li>
+          </ul>
+        </div>
+        <div class="caja">
+          <h3>Código abierto</h3>
+          <p class="centro"><a href="https://github.com/eltender1227/REDcania">github.com/<br>eltender1227/REDcania</a></p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===== contenido ===== -->
+    <main id="contenido">
+
+      <section id="inicio">
+        <div class="pestana"><span class="rejilla"></span><span class="titulo-pestana">&raquo; ¿Qué es REDcania?</span><span class="rejilla"></span></div>
+        <div class="marco cuerpo">
+          <p>REDcania es un reproductor ligero que todo el que tenga grabaciones viejas de Camtasia Studio debería tener a mano.</p>
+          <p>Abre los archivos <b>.camrec</b> de Camtasia Studio 8 y anteriores <b>sin tener Camtasia instalado</b>. Tiene varias funciones, cada una para algo distinto:</p>
+          <div class="con-captura">
+            <ul class="funciones">
+              <li><u><b>Reproducir</b></u> - Mira tus .camrec al instante: los lee directo del archivo, sin extraer nada, con solo 7 segundos en memoria</li>
+              <li><u><b>Convertir</b></u> - Pásalos a MP4 (H.264 o H.265), MKV, WebM, AVI, GIF, MP3 o WAV</li>
+              <li><u><b>Subtítulos</b></u> - Transcribe la voz con IA (<b>Whisper</b>), sin internet, y guárdala en .srt (opcional)</li>
+              <li><u><b>Lista</b></u> - Arrastra varios archivos a la ventana y míralos seguidos</li>
+              <li><u><b>Rescatar</b></u> - Si la grabación está en un disco viejo con sectores dañados, sigue reproduciendo lo que se pueda leer</li>
+            </ul>
+            <a href="captura.png" class="captura"><img src="captura.png" alt="REDcania reproduciendo un archivo .camrec de prueba" width="420"></a>
+          </div>
+          <p>Se maneja como VLC: los mismos atajos de teclado, volumen hasta 125&nbsp;%, cambio de velocidad, pantalla completa y capturas de imagen.</p>
+          <p class="aviso">Todo pasa en tu computadora: REDcania no sube tus grabaciones a ningún sitio.</p>
+        </div>
+      </section>
+
+      <section id="novedades">
+        <div class="pestana"><span class="rejilla"></span><span class="titulo-pestana">&raquo; Novedades</span><span class="rejilla"></span></div>
+        <div class="marco cuerpo">
+          <p class="fecha">20 de diciembre de 2026</p>
+          <p><b>¡Nace REDcania!</b> Ya tiene su página y su repositorio en GitHub, y se están preparando los instaladores para Windows, Linux y Mac. Pronto: compatibilidad con proyectos <b>.camproj</b>.</p>
+        </div>
+      </section>
+
+      <section id="descargas">
+        <div class="pestana"><span class="rejilla"></span><span class="titulo-pestana">&raquo; Descargas</span><span class="rejilla"></span></div>
+        <div class="marco cuerpo">
+          <table class="tabla">
+            <tr><th>Sistema</th><th>Archivo</th><th>Estado</th></tr>
+            <tr><td>Windows 10 / 11 (64 bits)</td><td>Instalador con VLC incluido y Whisper opcional</td><td class="pronto">Muy pronto</td></tr>
+            <tr><td>Linux (64 bits)</td><td>Paquete (requiere VLC)</td><td class="pronto">Muy pronto</td></tr>
+            <tr><td>macOS</td><td>Paquete experimental (requiere VLC)</td><td class="pronto">Muy pronto</td></tr>
+          </table>
+          <p>Cuando estén listas aparecerán aquí y en <a href="https://github.com/eltender1227/REDcania/releases">Releases</a>.</p>
+        </div>
+      </section>
+
+      <section id="cambios">
+        <div class="pestana"><span class="rejilla"></span><span class="titulo-pestana">&raquo; Registro de cambios</span><span class="rejilla"></span></div>
+        <div class="marco cuerpo">
+          <p><b>v1.0</b> (en preparación)</p>
+          <ul>
+            <li>Reproduce .camrec (formatos OLE y ZIP) leyéndolos por partes, sin extraer al disco.</li>
+            <li>Une al vuelo la imagen y la voz cuando la grabación las guarda por separado.</li>
+            <li>Conversión a MP4, MKV, WebM, AVI, GIF, MP3 y WAV con tres calidades.</li>
+            <li>Subtítulos automáticos con Whisper (opcional) y carga de .srt propios.</li>
+            <li>Lista de reproducción con arrastrar y soltar.</li>
+            <li>Pantalla de inicio con el logo.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="capturas">
+        <div class="pestana"><span class="rejilla"></span><span class="titulo-pestana">&raquo; Capturas</span><span class="rejilla"></span></div>
+        <div class="marco cuerpo centro">
+          <a href="captura.png"><img src="captura.png" alt="Ventana de REDcania" class="captura-grande"></a>
+          <p class="pie">REDcania reproduciendo un .camrec de prueba.</p>
+        </div>
+      </section>
+
+      <section id="ayuda">
+        <div class="pestana"><span class="rejilla"></span><span class="titulo-pestana">&raquo; Ayuda rápida</span><span class="rejilla"></span></div>
+        <div class="marco cuerpo">
+          <ol>
+            <li>Abre REDcania y arrastra un <b>.camrec</b> a la ventana (o <b>Medio &rarr; Abrir archivo</b>, <kbd>Ctrl</kbd>+<kbd>O</kbd>).</li>
+            <li>Para convertirlo: <b>Medio &rarr; Convertir / Guardar</b> (<kbd>Ctrl</kbd>+<kbd>R</kbd>).</li>
+            <li>Para subtítulos: <b>Video &rarr; Subtítulos &rarr; Generar con Whisper</b>.</li>
+          </ol>
+          <table class="tabla">
+            <tr><th>Tecla</th><th>Acción</th></tr>
+            <tr><td><kbd>Espacio</kbd></td><td>Reproducir / pausa</td></tr>
+            <tr><td><kbd>&larr;</kbd> <kbd>&rarr;</kbd></td><td>Retroceder / avanzar 10 segundos</td></tr>
+            <tr><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd></td><td>Volumen</td></tr>
+            <tr><td><kbd>F</kbd></td><td>Pantalla completa</td></tr>
+            <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Más lento / más rápido</td></tr>
+            <tr><td><kbd>N</kbd> <kbd>P</kbd></td><td>Siguiente / anterior</td></tr>
+          </table>
+          <p><b>No abre:</b> los .trec de Camtasia 9 y posteriores. ¿Encontraste un fallo? <a href="https://github.com/eltender1227/REDcania/issues">Cuéntalo aquí</a>.</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="pie">
+    REDcania &copy; 2026 <a href="https://github.com/eltender1227">eltender1227</a> &middot; Hecho con VLC, FFmpeg y whisper.cpp<br>
+    REDcania no está afiliado a TechSmith ni a Camtasia. "Camtasia" es una marca de TechSmith Corporation.
+  </div>
+
+</div>
+</body>
+</html>
