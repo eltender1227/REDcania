@@ -31,7 +31,7 @@ fi
 chmod +x "$SALIDA/whisper-cli"
 
 for modelo in base small; do
-    curl -fL --retry 3 -o "$SALIDA/ggml-$modelo-q5_1.bin" \
+    curl -fL --retry 8 --retry-delay 30 --retry-all-errors -o "$SALIDA/ggml-$modelo-q5_1.bin" \
         "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-$modelo-q5_1.bin"
 done
 
