@@ -1,18 +1,26 @@
 ; Instalador de REDcania para Windows (64 bits), con Inno Setup 6.
 ; Whisper (subtitulos con IA) es un componente OPCIONAL.
-; Compilar:  ISCC.exe /DVersion=1.0 REDcania.iss   (antes, PyInstaller deja todo en ..\build\windows\dist)
+; Compilar 64 bits:  ISCC.exe /DVersion=1.0 REDcania.iss            (usa ..\build\windows\dist)
+; Compilar 32 bits:  ISCC.exe /DVersion=1.0 /DArq=x86 REDcania.iss  (usa ..\build\windows32\dist)
 
 #ifndef Version
   #define Version "1.0"
 #endif
 #define Raiz AddBackslash(SourcePath) + ".."
-#define Dist Raiz + "\build\windows\dist"
+#ifndef Arq
+  #define Arq "x64"
+#endif
+#if Arq == "x86"
+  #define Dist Raiz + "\build\windows32\dist"
+#else
+  #define Dist Raiz + "\build\windows\dist"
+#endif
 
 [Setup]
 AppId={{6E2A4C1D-8B3F-4E7A-9C21-5D0F3A7B9E44}
 AppName=REDcania
 AppVersion={#Version}
-AppVerName=REDcania {#Version}
+AppVerName=REDcania {#Version} ({#Arq})
 AppPublisher=eltender1227
 AppPublisherURL=https://eltender1227.github.io/REDcania/
 AppSupportURL=https://github.com/eltender1227/REDcania/issues
@@ -23,10 +31,12 @@ DisableProgramGroupPage=yes
 DisableDirPage=no
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
+#if Arq == "x64"
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+#endif
 OutputDir={#SourcePath}salida
-OutputBaseFilename=REDcania-{#Version}-windows-x64-instalador
+OutputBaseFilename=REDcania-{#Version}-windows-{#Arq}-instalador
 SetupIconFile={#Raiz}\REDcania.ico
 UninstallDisplayIcon={app}\REDcania.exe
 UninstallDisplayName=REDcania {#Version}
