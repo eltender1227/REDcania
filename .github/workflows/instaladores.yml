@@ -1,0 +1,85 @@
+# Compila los instaladores de Linux y macOS de REDcania.
+# Se lanza a mano: Actions > "Instaladores Linux y macOS" > Run workflow.
+# Si se escribe una etiqueta (por ejemplo v1.0), los archivos se suben tambien a esa release.
+name: Instaladores Linux y macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      etiqueta:
+        description: "Release donde subir los archivos (ej. v1.0). Vacio = solo artefactos"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    name: Linux x64
+    runs-on: ubuntu-22.04          # glibc antigua: funciona en mas distribuciones
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Herramientas
+        run: sudo apt-get update && sudo apt-get install -y cmake patchelf
+      - name: Compilar y empaquetar
+        run: bash instalador/linux/construir_linux.sh
+      - name: Prueba de arranque (con VLC y pantalla virtual)
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y vlc xvfb
+          set +e
+          xvfb-run -a timeout 20 build/linux/dist/REDcania/REDcania
+          codigo=$?
+          echo "codigo: $codigo (124 = seguia abierto tras 20 s, bien)"
+          [ "$codigo" = 124 ]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: REDcania-linux-x64
+          path: dist/linux/*
+      - name: Subir a la release
+        if: ${{ inputs.etiqueta != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.etiqueta }}" dist/linux/* --clobber
+
+  macos:
+    name: macOS ${{ matrix.etiqueta }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            etiqueta: Apple Silicon
+          - runner: macos-15-intel
+            etiqueta: Intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Herramientas
+        run: brew install cmake || true
+      - name: Compilar y empaquetar
+        run: bash instalador/macos/construir_macos.sh
+      - name: Prueba de arranque (con VLC)
+        continue-on-error: true
+        run: |
+          brew install --cask vlc
+          app=$(ls -d build/macos-*/dist/REDcania.app)
+          "$app/Contents/MacOS/REDcania" & pid=$!
+          sleep 20
+          if kill -0 $pid 2>/dev/null; then echo "seguia abierto tras 20 s: bien"; kill $pid; else echo "se cerro solo"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: REDcania-macos-${{ matrix.etiqueta }}
+          path: dist/macos/*
+      - name: Subir a la release
+        if: ${{ inputs.etiqueta != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.etiqueta }}" dist/macos/* --clobber

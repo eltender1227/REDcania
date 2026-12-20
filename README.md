@@ -29,13 +29,18 @@ Si tienes un disco o una carpeta llena de archivos `.camrec` de hace años y ya 
 
 ## Descargas
 
-| Sistema | Estado |
-|---|---|
-| Windows 10 / 11 (64 bits) | En preparación: instalador con VLC incluido y Whisper opcional |
-| Linux | En preparación |
-| macOS | En preparación (experimental) |
+Todo está en [Releases](https://github.com/eltender1227/REDcania/releases/latest).
 
-Las descargas aparecerán en la sección [Releases](https://github.com/eltender1227/REDcania/releases).
+| Sistema | Archivo | Notas |
+|---|---|---|
+| **Windows 10 / 11** (64 bits) | `REDcania-1.0-windows-x64-instalador.exe` | Trae VLC incluido. Whisper (subtítulos) es una casilla opcional del instalador. |
+| **Linux** (64 bits, Debian/Ubuntu/Mint…) | `redcania_1.0_amd64.deb` | Necesita VLC (`sudo apt install vlc`). Subtítulos: instala también `redcania-whisper_1.0_amd64.deb` (opcional). |
+| **Linux** (otras distribuciones) | `REDcania-1.0-linux-x64.tar.gz` | Portable: descomprime y ejecuta `REDcania`. Subtítulos: descomprime `REDcania-whisper-…tar.gz` en `~/.local/share/REDcania/`. |
+| **macOS** (Apple Silicon o Intel) | `REDcania-1.0-macos-arm64.dmg` / `…-intel.dmg` | **Experimental**. Necesita VLC instalado. Subtítulos: descomprime `REDcania-whisper-…zip` en `~/Library/Application Support/REDcania/`. |
+
+Los instaladores **no están firmados**:
+- En **Windows** aparece el aviso azul de SmartScreen: pulsa *Más información* → *Ejecutar de todas formas*.
+- En **macOS**, la primera vez abre REDcania con *clic derecho → Abrir*.
 
 ## Cómo se usa
 
@@ -84,6 +89,11 @@ python REDcania.pyw
 ```
 
 Para los subtítulos, pon `whisper-cli` ([whisper.cpp](https://github.com/ggml-org/whisper.cpp)) y un modelo `ggml-small-q5_1.bin` en una carpeta `whisper` junto a `REDcania.pyw`.
+
+## Compilar los instaladores
+
+- **Windows:** PyInstaller (`--windowed`), luego se copian al lado del `.exe` la carpeta `vlc` (`libvlc.dll`, `libvlccore.dll` y `plugins` de VLC 64 bits), `ffmpeg.exe` y, aparte, la carpeta `whisper`. El instalador se crea con [Inno Setup 6](https://jrsoftware.org/isinfo.php) a partir de [`instalador/REDcania.iss`](instalador/REDcania.iss).
+- **Linux y macOS:** se compilan en GitHub Actions con el flujo [*Instaladores Linux y macOS*](.github/workflows/instaladores.yml) (se lanza a mano desde la pestaña *Actions*). Usa [`instalador/linux/construir_linux.sh`](instalador/linux/construir_linux.sh), [`instalador/macos/construir_macos.sh`](instalador/macos/construir_macos.sh) y [`instalador/compilar_whisper.sh`](instalador/compilar_whisper.sh), que compila whisper.cpp y descarga los modelos.
 
 ## Hecho con
 
