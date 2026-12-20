@@ -18,19 +18,6 @@ a:hover { color: #e0141c; }
 .logo-lema { display: block; margin: -6px 0 0 40px; font: italic 900 15px 'Arial Black', Impact, sans-serif; color: #ffcf2e;
   -webkit-text-stroke: 1px #5a0800; text-shadow: 1px 1px 0 #5a0800, 2px 2px 0 #000; }
 
-.cuadro-enlaces { display: flex; align-items: center; border: 1px solid #555; padding: 4px 10px 4px 4px; gap: 10px; }
-.disco { width: 84px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  font: bold 12px Tahoma, sans-serif; color: #fff; text-shadow: 1px 1px 0 #000;
-  background: radial-gradient(circle at 50% 45%, #fff 0 6%, #aaa 7% 9%, #ff6b6f 10%, #c3141b 55%, #5a0004 100%); }
-.cuadro-enlaces ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto auto; gap: 3px 16px; }
-.cuadro-enlaces li { font: bold 10px Tahoma, sans-serif; display: flex; align-items: center; gap: 5px; }
-.cuadro-enlaces a { color: #222; text-decoration: none; }
-.cuadro-enlaces a:hover { text-decoration: underline; }
-.bola { width: 11px; height: 11px; border-radius: 50%; border: 1px solid #666; display: inline-block; }
-.b1 { background: radial-gradient(circle at 35% 35%, #fff, #e0141c 60%); }
-.b2 { background: radial-gradient(circle at 35% 35%, #fff, #2b8a2b 60%); }
-.b3 { background: radial-gradient(circle at 35% 35%, #fff, #e0a90f 60%); }
-.b4 { background: radial-gradient(circle at 35% 35%, #fff, #3a6fd0 60%); }
 
 /* --- barra de menu --- */
 .barra-menu { position: relative; margin: 14px 0 18px; display: flex; align-items: center; }
