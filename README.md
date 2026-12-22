@@ -18,7 +18,7 @@ Reproductor y conversor de grabaciones `.camrec` para Windows, Linux y macOS, co
   <a href="https://www.videolan.org/"><img src="https://img.shields.io/badge/motor-VLC-e00000?style=for-the-badge" alt="Motor"></a>
 </p>
 
-[Descargar](https://github.com/eltender1227/REDcania/releases/latest) · [Reportar un error](https://github.com/eltender1227/REDcania/issues) · [Ver novedades](https://github.com/eltender1227/REDcania/releases/latest) · [Página web](https://eltender1227.github.io/REDcania/) · [YTLoader](https://eltender1227.github.io/YTLoader/)
+[Descargar](https://github.com/eltender1227/REDcania/releases/latest) · [Reportar un error](https://github.com/eltender1227/REDcania/issues) · [Ver novedades](https://github.com/eltender1227/REDcania/releases/latest) · [Errores solucionados](ERRORES-SOLUCIONADOS.md) · [Página web](https://eltender1227.github.io/REDcania/) · [YTLoader](https://eltender1227.github.io/YTLoader/)
 
 </div>
 
