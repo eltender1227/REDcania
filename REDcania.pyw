@@ -75,11 +75,16 @@ def limpiar_huerfanos():
                 pass
         elif n.isdigit() and int(n) != os.getpid() and not proceso_vivo(int(n)):
             shutil.rmtree(p, ignore_errors=True)
-EXT_VIDEO = ('.avi', '.mp4', '.mov', '.wmv', '.mkv')
-EXT_AUDIO = ('.wav', '.mp3', '.m4a')
-EXT_LISTA = ('.camrec', '.trec', '.avi', '.mp4', '.mkv', '.mov', '.wmv')
-TIPOS = [('Grabaciones Camtasia', '*.camrec *.trec'),
-         ('Videos', '*.avi *.mp4 *.mkv *.mov *.wmv'),
+EXT_VIDEO = ('.avi', '.mp4', '.m4v', '.mov', '.wmv', '.asf', '.mkv', '.webm', '.flv', '.f4v', '.mpg', '.mpeg',
+             '.mpe', '.m1v', '.m2v', '.vob', '.ts', '.mts', '.m2ts', '.3gp', '.3g2', '.ogv', '.ogm', '.rm',
+             '.rmvb', '.divx', '.dv', '.mxf', '.nsv', '.nuv', '.amv', '.wtv', '.dvr-ms', '.gif', '.y4m')
+EXT_AUDIO = ('.wav', '.mp3', '.m4a', '.aac', '.ogg', '.oga', '.opus', '.flac', '.wma', '.aiff', '.aif', '.ac3',
+             '.dts', '.amr', '.ape', '.mka', '.mid', '.midi', '.ra', '.au')
+EXT_LISTA = ('.camrec', '.trec') + EXT_VIDEO + EXT_AUDIO
+TIPOS = [('Grabaciones, videos y audio', ' '.join('*' + e for e in EXT_LISTA)),
+         ('Grabaciones Camtasia', '*.camrec *.trec'),
+         ('Videos', ' '.join('*' + e for e in EXT_VIDEO)),
+         ('Audio', ' '.join('*' + e for e in EXT_AUDIO)),
          ('Todos los archivos', '*.*')]
 SIN_VENTANA = 0x08000000 if WINDOWS else 0  # CREATE_NO_WINDOW (solo Windows)
 PAR = 'scale=trunc(iw/2)*2:trunc(ih/2)*2'
@@ -114,6 +119,10 @@ PERFILES = {
         '-c:a', 'libopus', '-b:a', '128k']),
     'Video - MPEG-4 + MP3 (AVI)': ('.avi', lambda c: [
         '-c:v', 'mpeg4', '-q:v', _q(c, 2, 4, 7), '-c:a', 'libmp3lame', '-q:a', '2']),
+    # el AVI que sale de aqui se mete despues dentro del contenedor .camrec (escribir_camrec)
+    'Grabacion CAMREC (experimental)': ('.camrec', lambda c: [
+        '-vf', PAR, '-c:v', 'mpeg4', '-q:v', _q(c, 2, 4, 7), '-pix_fmt', 'yuv420p',
+        '-c:a', 'pcm_s16le', '-f', 'avi']),
     'Animacion - GIF': ('.gif', _gif),
     'Audio - MP3': ('.mp3', lambda c: ['-vn', '-c:a', 'libmp3lame', '-q:a', _q(c, 0, 2, 5)]),
     'Audio - WAV': ('.wav', lambda c: ['-vn', '-c:a', 'pcm_s16le']),
@@ -207,6 +216,86 @@ def tipo(ruta):
     if c[:4] == b'RIFF':
         return 'avi'
     return 'otro'
+
+
+def escribir_camrec(avi, destino):
+    """Mete un AVI en un .camrec: contenedor compuesto de Microsoft (version 4, sectores
+    de 4 KB) con el flujo Screen_Stream.avi. Copia por bloques, sin cargarlo en memoria."""
+    import struct
+    SEC, FIN, FATSECT, DIFSECT, LIBRE = 4096, 0xFFFFFFFE, 0xFFFFFFFD, 0xFFFFFFFC, 0xFFFFFFFF
+    real = os.path.getsize(avi)
+    tam = max(real, SEC)                         # menos de 4 KB iria al "mini flujo"
+    n = (tam + SEC - 1) // SEC                   # sectores de datos
+    nfat = ndif = 0
+    while True:                                  # la FAT tambien ocupa sectores que ella describe
+        f = (n + 1 + nfat + ndif + 1023) // 1024
+        d = (max(0, f - 109) + 1022) // 1023
+        if (f, d) == (nfat, ndif):
+            break
+        nfat, ndif = f, d
+    primer_fat, primer_dif = n + 1, n + 1 + nfat
+    sectores_fat = list(range(primer_fat, primer_fat + nfat))
+
+    cab = struct.pack('<8s16sHHHHH6sIIIIIIIII', bytes.fromhex('D0CF11E0A1B11AE1'), b'', 0x3E, 4, 0xFFFE,
+                      12, 6, b'', 1, nfat, n, 0, 4096, FIN, 0, primer_dif if ndif else FIN, ndif)
+    cab += struct.pack('<109I', *(sectores_fat[:109] + [LIBRE] * (109 - len(sectores_fat[:109]))))
+
+    def entrada(nombre, clase, hijo, inicio, largo):
+        u = (nombre + '\0').encode('utf-16-le') if nombre else b''
+        return struct.pack('<64sHBBIII16sIQQIQ', u, len(u), clase, 1 if clase else 0, LIBRE, LIBRE, hijo,
+                           b'', 0, 0, 0, inicio, largo)
+
+    directorio = (entrada('Root Entry', 5, 1, FIN, 0) + entrada('Screen_Stream.avi', 2, LIBRE, 0, tam)
+                  + entrada('', 0, LIBRE, 0, 0) * 30)
+    fat = list(range(1, n)) + [FIN, FIN] + [FATSECT] * nfat + [DIFSECT] * ndif
+    fat += [LIBRE] * (nfat * 1024 - len(fat))
+
+    parte = destino + '.parte'
+    try:
+        with open(avi, 'rb') as e, open(parte, 'wb') as o:
+            o.write(cab.ljust(SEC, b'\0'))
+            shutil.copyfileobj(e, o, 1 << 20)
+            o.write(b'\0' * (n * SEC - real))
+            o.write(directorio)
+            o.write(struct.pack(f'<{len(fat)}I', *fat))
+            resto = sectores_fat[109:]
+            for i in range(ndif):
+                trozo = resto[i * 1023:(i + 1) * 1023]
+                sig = primer_dif + i + 1 if i + 1 < ndif else FIN
+                o.write(struct.pack('<1024I', *(trozo + [LIBRE] * (1023 - len(trozo)) + [sig])))
+        os.replace(parte, destino)
+    finally:
+        if os.path.exists(parte):
+            os.remove(parte)
+
+
+def muestras_ambito(fuente, segundos, n=1100):
+    """Unas pocas muestras del sonido (mono, 22 kHz) a partir de 'segundos', para el visualizador."""
+    import array
+    # al saltar, el decodificador (MP3 sobre todo) arranca en silencio: se empieza antes y se usa el final
+    desde = max(0, segundos - 0.25)
+    largo = segundos - desde + n / 22050
+    r = subprocess.run([ffmpeg_exe(), '-v', 'error', '-nostdin', '-ss', f'{desde:.3f}', '-i', fuente,
+                        '-map', '0:a:0', '-t', f'{largo:.3f}', '-ac', '1', '-ar', '22050', '-f', 's16le', '-'],
+                       capture_output=True, timeout=10, creationflags=SIN_VENTANA)
+    m = array.array('h')
+    m.frombytes(r.stdout[:len(r.stdout) // 2 * 2])
+    return m[-n:]
+
+
+def dibujar_ambito(lienzo, muestras, ancho, alto):
+    """Visualizador "Ambito": la onda del sonido como una linea verde sobre negro."""
+    medio, n = alto / 2, len(muestras)
+    if n < 2:
+        muestras, n = [0, 0], 2
+    puntos = []
+    for i, v in enumerate(muestras):
+        puntos += (i * ancho / (n - 1), medio - v / 32768 * alto * 0.45)
+    if lienzo.find_withtag('onda'):
+        lienzo.coords('onda', *puntos)
+    else:
+        lienzo.delete('all')
+        lienzo.create_line(*puntos, fill='#99cc00', width=1, tags='onda')
 
 
 def unidad(ruta):
@@ -802,6 +891,7 @@ class REDcania:
         self.btn_cancelar = tk.Button(self.barra_estado, text='Cancelar', relief='groove', font=('Segoe UI', 8),
                                       command=self.cancelar_exportacion)
         self.prog = ttk.Progressbar(self.barra_estado, length=160, mode='determinate')
+        self.prog.bind('<Button-1>', lambda e: self._ventana_render())   # reabrir si se oculto
 
         # --- controles
         self.controles = tk.Frame(r, bg=GRIS_FONDO)
@@ -850,12 +940,18 @@ class REDcania:
         self.cuerpo = tk.Frame(r, bg='black')
         self.cuerpo.pack(side='top', fill='both', expand=True)
         self.panel_lista = tk.Frame(self.cuerpo, bg='white', width=280)
+        self.panel_lista.pack_propagate(False)      # si no, se encoge y corta los nombres
         tk.Label(self.panel_lista, text='Lista de reproduccion', bg='white', anchor='w',
                  font=('Segoe UI', 9, 'bold')).pack(fill='x', padx=6, pady=4)
         self.lb = tk.Listbox(self.panel_lista, activestyle='none', bd=0, highlightthickness=0,
                              selectbackground=ROJO, font=('Segoe UI', 9))
-        self.lb.pack(fill='both', expand=True)
+        barra = tk.Scrollbar(self.panel_lista, orient='vertical', command=self.lb.yview)
+        self.lb.configure(yscrollcommand=barra.set)
+        barra.pack(side='right', fill='y')       # antes que la lista, para que no la tape
+        self.lb.pack(side='left', fill='both', expand=True)
         self.lb.bind('<Double-Button-1>', lambda e: self.cargar(self.lb.curselection()[0]) if self.lb.curselection() else None)
+        self.lb.bind('<Motion>', self._lista_raton)
+        self.lb.bind('<Leave>', lambda e: self._lista_raton(None))
 
         self.video = tk.Frame(self.cuerpo, bg='black')
         self.video.pack(side='left', fill='both', expand=True)
@@ -863,8 +959,10 @@ class REDcania:
         self.portada.place(relx=0, rely=0, relwidth=1, relheight=1)
         self.portada.bind('<Configure>', lambda e: self._pintar_portada())
         self.texto_portada = 'Medio > Abrir archivo (Ctrl+O) para ver un .camrec'
+        self.ambito = tk.Canvas(self.video, bg='black', highlightthickness=0)   # solo para musica
+        self.ambito_ocupado, self.ambito_pcm, self.ambito_fuente, self.ambito_proc = False, None, None, None
 
-        for w in (self.video, self.portada):
+        for w in (self.video, self.portada, self.ambito):
             w.bind('<Double-Button-1>', lambda e: self.pantalla_completa())
             w.bind('<Button-1>', lambda e: self.root.focus_set())
         r.update_idletasks()
@@ -907,7 +1005,7 @@ class REDcania:
         k('<Control-t>', lambda e: self.ir_a())
         k('<Control-q>', lambda e: self.salir())
         k('<Shift-F1>', lambda e: self.acerca())
-        k('<MouseWheel>', lambda e: self.set_volumen(self.volumen + (5 if e.delta > 0 else -5)))
+        k('<MouseWheel>', self._rueda)
         r.protocol('WM_DELETE_WINDOW', self.salir)
         self._activar_arrastre()
 
@@ -918,7 +1016,7 @@ class REDcania:
         """Soltar archivos o carpetas sobre la ventana los anade a la lista."""
         if DND_FILES is None:
             return
-        for w in (self.root, self.video, self.portada, self.lb, self.panel_lista,
+        for w in (self.root, self.video, self.portada, self.ambito, self.lb, self.panel_lista,
                   self.controles, self.barra_estado):
             try:
                 w.drop_target_register(DND_FILES)
@@ -1134,18 +1232,49 @@ class REDcania:
         self._pintar_loop()
 
     # ----------------------------------------------------------------- lista
+    def _rueda(self, e):
+        """Rueda del raton: cambia el volumen, menos encima de la lista (ahi solo la desplaza)."""
+        w, panel = str(e.widget), str(self.panel_lista)
+        if w == panel or w.startswith(panel + '.'):   # con el punto: el video es '...!frame2'
+            return
+        self.set_volumen(self.volumen + (5 if e.delta > 0 else -5))
+
     def alternar_lista(self, mostrar=None):
         self.ver_lista = (not self.ver_lista) if mostrar is None else mostrar
         if self.ver_lista and not self.completa:
             self.panel_lista.pack(side='right', fill='y', before=self.video)
-            self.panel_lista.pack_propagate(False)
         else:
             self.panel_lista.pack_forget()
+
+    def _nombre_corto(self, nombre, ancho=235):
+        """Recorta por el medio con '…' para que quepa en la lista (se ven inicio y final)."""
+        f = tkfont.Font(family='Segoe UI', size=9)
+        if f.measure(nombre) <= ancho:
+            return nombre
+        base, ext = os.path.splitext(nombre)
+        n = len(base)
+        while n > 4:
+            n -= 1
+            corto = base[:n - n // 3] + '\u2026' + base[len(base) - n // 3:] + ext
+            if f.measure(corto) <= ancho:
+                break
+        return corto
+
+    def _lista_raton(self, e):
+        fila = self.lb.nearest(e.y) if e and self.lista else -1
+        if fila >= 0:
+            caja = self.lb.bbox(fila)
+            if not caja or e.y > caja[1] + caja[3]:      # debajo de la ultima fila
+                fila = -1
+        if fila != getattr(self, '_fila_raton', -1):
+            self._fila_raton = fila
+            self._estado(os.path.basename(self.lista[fila]) if fila >= 0 else '', temporal=fila >= 0)
 
     def _refrescar_lista(self):
         self.lb.delete(0, 'end')
         for i, p in enumerate(self.lista):
-            self.lb.insert('end', ('\u25B6 ' if i == self.actual else '   ') + os.path.basename(p))
+            marca = '\u25B6 ' if i == self.actual else '   '
+            self.lb.insert('end', marca + self._nombre_corto(os.path.basename(p)))
         if 0 <= self.actual < len(self.lista):
             self.lb.see(self.actual)
 
@@ -1161,14 +1290,14 @@ class REDcania:
 
     def _abrir_rutas(self, rutas, agregar=False):
         archivos = []
-        for r in rutas:
+        for r in map(os.path.normpath, rutas):    # el dialogo y el arrastre dan "/"
             if os.path.isdir(r):
                 for raiz, _, fs in os.walk(r):
                     archivos += sorted(os.path.join(raiz, f) for f in fs if f.lower().endswith(EXT_LISTA))
-            elif os.path.isfile(r) and (not agregar or r.lower().endswith(EXT_LISTA)):
+            elif os.path.isfile(r):
                 archivos.append(r)
         if not archivos:
-            messagebox.showinfo(APP, 'No encontre grabaciones (.camrec, .trec) ni videos.')
+            messagebox.showinfo(APP, 'No encontre grabaciones (.camrec, .trec), videos ni audio.')
             return
         if agregar and self.lista:
             ya = {os.path.normcase(os.path.abspath(p)) for p in self.lista}
@@ -1222,7 +1351,7 @@ class REDcania:
             t = tipo(ruta)
         except OSError as e:
             self._portada('No se pudo leer el archivo (posible sector danado).')
-            self._estado(f'Error al leer {os.path.basename(ruta)}: {e}')
+            self._error_carga(f'Error al leer el archivo: {e}')
             return
 
         if t not in ('zip', 'ole'):
@@ -1254,16 +1383,14 @@ class REDcania:
                 finally:
                     o.close()
         except Exception as e:
-            self._portada('El camrec esta danado: no se puede abrir por dentro.')
-            self._estado(f'Contenedor danado: {e}')
+            self._error_carga(f'El archivo esta danado por dentro: {type(e).__name__}: {e}')
             return
 
         videos = sorted([f for f in flujos if f[0].lower().endswith(EXT_VIDEO)], key=lambda f: -f[1])
         audios = [f for f in flujos if f[0].lower().endswith(EXT_AUDIO)]
         audios.sort(key=lambda f: (not os.path.basename(f[0]).lower().startswith('sys'), -f[1]))
         if not videos and not audios:
-            self._portada('Este camrec no tiene video dentro.')
-            self._estado('Sin pistas de video/audio dentro del camrec.')
+            self._error_carga('El archivo no tiene pistas de video ni de audio dentro.')
             return
 
         self.pistas = videos
@@ -1329,12 +1456,10 @@ class REDcania:
                     f.cerrar()
             return
         if error:
-            self._portada('El camrec esta danado: no se puede abrir por dentro.')
-            self._estado(f'Contenedor danado: {error}')
+            self._error_carga(f'El camrec esta danado por dentro: {error}')
             return
         if not fv and not fa:
-            self._portada('Este camrec no tiene video dentro.')
-            self._estado('Sin pistas de video/audio dentro del camrec.')
+            self._error_carga('El archivo no tiene pistas de video ni de audio dentro.')
             return
         self.pistas = videos
         self.pista.set(n)
@@ -1351,8 +1476,7 @@ class REDcania:
         self.flujos_actuales = [f for f in (fv, fa) if f]
         principal, audio = (url_v, url_a) if url_v else (url_a, None)
         self._reproducir(principal, audios=[audio] if audio else [], es_url=True,
-                         aviso=f'Reproduciendo {os.path.basename(self.original)}  '
-                               f'(leyendo directo del archivo, {SEG_BUFFER} s en RAM)')
+                         aviso=f'Reproduciendo {os.path.basename(self.original)}')
 
     def _soltar_flujos(self):
         """Deja de servir los flujos del camrec anterior (salvo si se estan convirtiendo)."""
@@ -1468,11 +1592,14 @@ class REDcania:
             m = self.vlc.media_new_location(fuente)
             m.add_option(f':network-caching={SEG_BUFFER * 1000}')   # lo que VLC guarda en RAM
         else:
-            m = self.vlc.media_new_path(fuente)
+            m = self.vlc.media_new_path(os.path.normpath(fuente))  # VLC no admite "/" en Windows
+            if fuente.lower().endswith(EXT_AUDIO):
+                m.add_option(':no-video')
         return m
 
     def _reproducir(self, fuente, aviso=None, audios=(), es_url=False):
         self.fuente, self.audios = fuente, list(audios)
+        self.reprodujo, self.t_inicio, self.fallo_avisado = False, time.time(), False
         self.player.set_media(self._media(fuente, es_url))
         self.con_audio = bool(self.audios)
         if self.con_audio:
@@ -1485,6 +1612,67 @@ class REDcania:
         self._estado(aviso or f'Reproduciendo {os.path.basename(self.original)}')
         self.srt_actual = None
         self._srt_guardado()
+
+    # -------------------------------------------------------- log de error
+    def _error_carga(self, motivo):
+        """No se pudo cargar self.original: guarda un log con los detalles y lo muestra."""
+        ruta = self.original
+        self._portada('No se pudo reproducir este archivo.')
+        self._estado(f'No se pudo cargar {os.path.basename(ruta)}')
+        L = [f'{APP} {VERSION} - log de error', time.strftime('Fecha:   %Y-%m-%d %H:%M:%S'),
+             f'Sistema: {sys.platform} | VLC {vlc.libvlc_get_version().decode(errors="replace")}',
+             f'Archivo: {ruta}', f'Motivo:  {motivo}']
+        try:
+            with open(ruta, 'rb') as f:
+                inicio = f.read(16)
+            L.append(f'Tamano:  {os.path.getsize(ruta)} bytes')
+            L.append(f'Inicio:  {inicio.hex(" ")}')
+        except OSError as e:
+            L.append(f'No se pudo leer el archivo: {e}')
+        ff = ffmpeg_exe()
+        if ff:
+            try:
+                r = subprocess.run([ff, '-hide_banner', '-nostdin', '-v', 'info', '-t', '3', '-i', ruta,
+                                    '-f', 'null', '-'], capture_output=True, text=True, errors='replace',
+                                   timeout=25, creationflags=SIN_VENTANA)
+                L += ['', '--- analisis de FFmpeg ---', r.stderr.strip()[-4000:]]
+            except Exception as e:
+                L += ['', f'FFmpeg no pudo analizarlo: {e}']
+        texto = '\n'.join(L) + '\n'
+        carpeta = os.path.join(carpeta_datos(), 'logs')
+        destino = os.path.join(carpeta, time.strftime('error_%Y%m%d_%H%M%S.log'))
+        try:
+            os.makedirs(carpeta, exist_ok=True)
+            with open(destino, 'w', encoding='utf-8') as f:
+                f.write(texto)
+        except OSError:
+            destino = None
+        self._ventana_log(texto, carpeta if destino else None)
+
+    def _ventana_log(self, texto, carpeta):
+        v = getattr(self, 'ventana_log', None)
+        if v is not None and v.winfo_exists():
+            v.destroy()
+        v = self.ventana_log = tk.Toplevel(self.root)
+        v.title(f'{APP} - no se pudo cargar')
+        v.geometry('640x380')
+        v.transient(self.root)
+        abajo = tk.Frame(v)
+        abajo.pack(side='bottom', fill='x', padx=8, pady=8)
+        def copiar():
+            self.root.clipboard_clear()
+            self.root.clipboard_append(texto)
+        tk.Button(abajo, text='Cerrar', width=10, command=v.destroy).pack(side='right')
+        tk.Button(abajo, text='Copiar log', width=12, command=copiar).pack(side='right', padx=6)
+        if carpeta:
+            tk.Button(abajo, text='Abrir carpeta de logs', command=lambda: abrir_carpeta(carpeta)).pack(side='left')
+        barra = tk.Scrollbar(v)
+        barra.pack(side='right', fill='y')
+        t = tk.Text(v, wrap='word', font=('Consolas', 9), yscrollcommand=barra.set, bd=0, padx=8, pady=6)
+        t.pack(fill='both', expand=True)
+        barra.config(command=t.yview)
+        t.insert('1.0', texto)
+        t.config(state='disabled')
 
     # ------------------------------------------------------------ controles
     def play_pausa(self):
@@ -1735,20 +1923,24 @@ class REDcania:
 
         tk.Label(d, text='Origen:', font=('Segoe UI', 9, 'bold')).grid(row=0, column=0, sticky='w', **pad)
         tk.Label(d, text=os.path.basename(self.original)).grid(row=0, column=1, columnspan=2, sticky='w', **pad)
-        tk.Label(d, text='Perfil:', font=('Segoe UI', 9, 'bold')).grid(row=1, column=0, sticky='w', **pad)
-        perfil = ttk.Combobox(d, values=list(PERFILES), state='readonly', width=38)
-        perfil.current(0)
-        perfil.grid(row=1, column=1, columnspan=2, sticky='we', **pad)
+        # se elige por extension; si dos perfiles la comparten, el segundo dice cual es
+        formatos = {}
+        for nombre, (ext, _) in PERFILES.items():
+            formatos[f'{ext} (H.265)' if ext in formatos else ext] = nombre
+        tk.Label(d, text='Convertir a:', font=('Segoe UI', 9, 'bold')).grid(row=1, column=0, sticky='w', **pad)
+        formato = ttk.Combobox(d, values=list(formatos), state='readonly', width=14)
+        formato.current(0)
+        formato.grid(row=1, column=1, sticky='w', **pad)
         tk.Label(d, text='Calidad:', font=('Segoe UI', 9, 'bold')).grid(row=2, column=0, sticky='w', **pad)
         calidad = ttk.Combobox(d, values=CALIDADES, state='readonly', width=12)
         calidad.current(1)
         calidad.grid(row=2, column=1, sticky='w', **pad)
         tk.Label(d, text='Destino:', font=('Segoe UI', 9, 'bold')).grid(row=3, column=0, sticky='w', **pad)
-        destino = tk.StringVar(value=os.path.join(carpeta, base + '.mp4'))
+        destino = tk.StringVar(value=os.path.join(carpeta, base + PERFILES[formatos[formato.get()]][0]))
         tk.Entry(d, textvariable=destino, width=44).grid(row=3, column=1, sticky='we', **pad)
 
         def ext_actual():
-            return PERFILES[perfil.get()][0]
+            return PERFILES[formatos[formato.get()]][0]
 
         def al_cambiar(_=None):
             destino.set(os.path.splitext(destino.get())[0] + ext_actual())
@@ -1762,12 +1954,16 @@ class REDcania:
             if p:
                 destino.set(p)
 
-        perfil.bind('<<ComboboxSelected>>', al_cambiar)
+        formato.bind('<<ComboboxSelected>>', al_cambiar)
         tk.Button(d, text='Examinar...', command=examinar).grid(row=3, column=2, **pad)
 
         def iniciar():
             dst = destino.get().strip()
             if not dst:
+                return
+            if os.path.abspath(dst).lower() == os.path.abspath(self.original).lower():
+                messagebox.showerror(APP, 'El destino es el mismo archivo de origen. Elige otro nombre.\n'
+                                          'REDcania nunca modifica el original.', parent=d)
                 return
             if unidad(dst) == unidad(self.original) and unidad(self.original) != unidad(CACHE):
                 if not messagebox.askyesno(APP, 'Vas a guardar en el mismo disco del que se lee el camrec.\n'
@@ -1776,7 +1972,7 @@ class REDcania:
                     return
             if os.path.exists(dst) and not messagebox.askyesno(APP, 'El archivo ya existe. Reemplazarlo?', parent=d):
                 return
-            args = PERFILES[perfil.get()][1](calidad.get())
+            args = PERFILES[formatos[formato.get()]][1](calidad.get())
             d.destroy()
             self._exportar(ff, self.fuente, dst, args)
 
@@ -1799,9 +1995,35 @@ class REDcania:
                 mapas += ['-map', '0:v:0']
             if '-an' not in args:
                 mapas += ['-map', '1:a:0']
+        # musica a video: la imagen es el "Ambito" (la caratula del MP3 no sirve como video)
+        es_musica = not audio and (src.lower().endswith(EXT_AUDIO) or self.player.video_get_track_count() == 0)
+        if es_musica and '-vn' not in args:
+            args, onda = list(args), 'showwaves=s=640x360:mode=p2p:rate=25:colors=0x99cc00,format=yuv420p'
+            if '-vf' in args:                       # el filtro del perfil va detras del de la onda
+                i = args.index('-vf')
+                onda += ',' + args[i + 1]
+                del args[i:i + 2]
+            if dst.lower().endswith('.gif'):
+                # 2 fps y sin palettegen: con un solo color no hace falta y agotaba la memoria
+                # solo se dibujan 640 muestras cada medio segundo, en vez de 25 cuadros para tirar 23
+                onda = ("aresample=12800,aformat=channel_layouts=mono,asetnsamples=n=640,"
+                        "aselect='not(mod(n,10))',asetpts=N/SR/TB,"
+                        "showwaves=s=640x360:mode=p2p:n=1:colors=0x99cc00,settb=1/2,setpts=N")
+            mapas = ['-filter_complex', f'[0:a:0]{onda}[onda]', '-map', '[onda]']
+            if dst.lower().endswith('.gif'):
+                mapas += ['-r', '2']
+            if '-an' not in args:
+                mapas += ['-map', '0:a:0']
+        # para .camrec, ffmpeg escribe un AVI temporal que luego se envuelve
+        salida = dst + '.tmp.avi' if dst.lower().endswith('.camrec') else dst
         cmd = [ff, '-hide_banner', '-nostdin', '-y'] + entradas + mapas + args + \
               ['-shortest'] * bool(audio and '-vn' not in args and '-an' not in args) + \
-              ['-progress', 'pipe:1', '-nostats', '-loglevel', 'error', dst]
+              ['-progress', 'pipe:1', '-nostats', '-loglevel', 'error', salida]
+        self.exp_foto = None
+        if '-vn' not in args and self.player.video_get_track_count() > 0:
+            self.exp_foto = os.path.join(CACHE, f'render_{uuid.uuid4().hex[:8]}.jpg')
+            cmd += ['-map', '0:v:0', '-an', '-vf', 'fps=2,scale=480:270:force_original_aspect_ratio=decrease',
+                    '-q:v', '5', '-update', '1', self.exp_foto]
         try:
             self.exp_proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=log, text=True,
                                              creationflags=SIN_VENTANA)
@@ -1818,6 +2040,133 @@ class REDcania:
         self._estado(f'Convirtiendo a {os.path.basename(dst)}... 0%')
         dur = max(1, self.player.get_length()) * 1000  # microsegundos
         threading.Thread(target=self._vigilar_ffmpeg, args=(self.exp_proc, dur, log), daemon=True).start()
+        self._ventana_render()
+
+    def _ambito_pedir(self, clave, fuente, segundos):
+        """Lee en segundo plano el trozo de sonido y lo manda a dibujar."""
+        if self.ambito_ocupado or not ffmpeg_exe():
+            return
+        self.ambito_ocupado = True
+        def leer():
+            try:
+                m = muestras_ambito(fuente, segundos)
+            except Exception:
+                m = []
+            self.q.put(('ambito', clave, m))
+        threading.Thread(target=leer, daemon=True).start()
+
+    def _ambito_tick(self, st):
+        """Muestra u oculta el visualizador y arranca su animacion cuando suena musica."""
+        es_musica = bool(self.fuente and self.reprodujo and st != vlc.State.Stopped and ffmpeg_exe() and (
+            self.fuente.lower().endswith(EXT_AUDIO) or self.player.video_get_track_count() == 0))
+        if not es_musica:
+            self._ambito_cerrar()
+            return
+        if self.ambito_fuente != self.fuente:
+            self._ambito_cerrar()
+            self.ambito_fuente = self.fuente
+            self.ambito.place(relx=0, rely=0, relwidth=1, relheight=1)
+            # el sonido se decodifica una vez a un temporal; despues cada dibujo solo lee un trocito
+            self.ambito_pcm = os.path.join(CACHE, f'ambito_{uuid.uuid4().hex[:8]}.pcm')
+            self.ambito_proc = subprocess.Popen(
+                [ffmpeg_exe(), '-v', 'error', '-nostdin', '-y', '-i', self.fuente, '-map', '0:a:0',
+                 '-ac', '1', '-ar', '22050', '-f', 's16le', self.ambito_pcm],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=SIN_VENTANA)
+            self.ambito_reloj = (-1, 0)
+            self._ambito_animar(self.ambito_pcm)
+
+    def _ambito_animar(self, pcm):
+        if pcm != self.ambito_pcm or getattr(self, 'cerrado', False):
+            return
+        t, ahora = self.player.get_time(), time.time()
+        if t != self.ambito_reloj[0]:
+            self.ambito_reloj = (t, ahora)
+        if self.player.get_state() == vlc.State.Playing:
+            # VLC actualiza la hora a saltos: entre uno y otro se calcula con el reloj
+            t += min(0.5, ahora - self.ambito_reloj[1]) * 1000 * self.player.get_rate()
+        try:
+            import array
+            with open(pcm, 'rb') as f:
+                f.seek(max(0, int(t * 22.05)) * 2)
+                datos = f.read(2200)
+            m = array.array('h')
+            m.frombytes(datos[:len(datos) // 2 * 2])
+            dibujar_ambito(self.ambito, m, self.ambito.winfo_width(), self.ambito.winfo_height())
+        except OSError:
+            pass                                    # todavia no se ha creado
+        self.root.after(10, self._ambito_animar, pcm)   # sin limite de fps: tan rapido como deje Tk
+
+    def _ambito_cerrar(self):
+        if not self.ambito_pcm:
+            return
+        if self.ambito_proc.poll() is None:
+            self.ambito_proc.kill()
+            self.ambito_proc.wait()
+        try:
+            os.remove(self.ambito_pcm)
+        except OSError:
+            pass
+        self.ambito_pcm = self.ambito_fuente = None
+        self.ambito.place_forget()
+
+    def _ventana_render(self):
+        """Ventana "renderizando video": foto a 2 fps, barra de progreso y boton Ocultar."""
+        if not self.exp_proc:
+            return
+        v = getattr(self, 'win_render', None)
+        if v is not None and v.winfo_exists():
+            v.lift()
+            return
+        v = self.win_render = tk.Toplevel(self.root)
+        v.title('Renderizando video')
+        v.resizable(False, False)
+        v.transient(self.root)
+        cuerpo = ttk.Frame(v, padding=12)        # widgets ttk: fuente, colores y botones del sistema
+        cuerpo.pack(fill='both', expand=True)
+        ttk.Label(cuerpo, text=os.path.basename(self.exp_dst)).pack(anchor='w', pady=(0, 8))
+        lienzo = tk.Canvas(cuerpo, width=480, height=270, bg='black', highlightthickness=0)
+        lienzo.pack()
+        lienzo.create_text(240, 135, fill='#bbbbbb', font='TkDefaultFont',
+                           text='Preparando imagen...')
+        self.render_barra = ttk.Progressbar(cuerpo, length=480, maximum=100, value=self.prog['value'])
+        self.render_barra.pack(fill='x', pady=(10, 8))
+        abajo = ttk.Frame(cuerpo)
+        abajo.pack(fill='x')
+        self.render_pct = ttk.Label(abajo, text=f"{int(self.prog['value'])}% completado")
+        self.render_pct.pack(side='left')
+        ttk.Button(abajo, text='Ocultar', command=v.destroy).pack(side='right')
+        v.update_idletasks()
+        x = self.root.winfo_rootx() + (self.root.winfo_width() - v.winfo_reqwidth()) // 2
+        y = self.root.winfo_rooty() + (self.root.winfo_height() - v.winfo_reqheight()) // 2
+        v.geometry(f'+{max(0, x)}+{max(0, y)}')
+
+        def foto():
+            if not v.winfo_exists() or not self.exp_proc:
+                return
+            if not self.exp_foto:          # solo audio: el visualizador, donde va la conversion
+                self._ambito_pedir(('render', lienzo), self.audios[0] if self.audios else self.fuente,
+                                   self.prog['value'] / 100 * max(0, self.player.get_length()) / 1000)
+            else:
+                try:
+                    from PIL import Image, ImageTk
+                    with Image.open(self.exp_foto) as im:
+                        lienzo.imagen = ImageTk.PhotoImage(im.convert('RGB'))
+                    lienzo.delete('all')
+                    lienzo.create_image(240, 135, image=lienzo.imagen)
+                except Exception:
+                    pass          # todavia no existe o se esta escribiendo: se prueba en 0,5 s
+            v.after(500, foto)
+        foto()
+
+    def _cerrar_render(self):
+        v = getattr(self, 'win_render', None)
+        if v is not None and v.winfo_exists():
+            v.destroy()
+        if getattr(self, 'exp_foto', None):
+            try:
+                os.remove(self.exp_foto)
+            except OSError:
+                pass
 
     def _vigilar_ffmpeg(self, proc, dur_us, log):
         for linea in proc.stdout:
@@ -1832,6 +2181,17 @@ class REDcania:
             os.remove(log.name)
         except Exception:
             err = ''
+        dst = self.exp_dst
+        if dst.lower().endswith('.camrec'):
+            temporal = dst + '.tmp.avi'
+            try:
+                if rc == 0 and not getattr(self, 'exp_cancelado', False):
+                    escribir_camrec(temporal, dst)
+            except Exception as e:
+                rc, err = 1, f'No se pudo crear el .camrec: {e}'
+            finally:
+                if os.path.exists(temporal):
+                    os.remove(temporal)
         self.q.put(('exp_fin', rc, err))
 
     def cancelar_exportacion(self):
@@ -1842,6 +2202,7 @@ class REDcania:
     def _fin_exportacion(self, rc, err):
         self.prog.pack_forget()
         self.btn_cancelar.pack_forget()
+        self._cerrar_render()
         dst = self.exp_dst
         self.exp_proc = None
         viejas = [c for c in self.exp_claves if c not in self.claves and c not in getattr(self, 'sub_claves', [])]
@@ -1849,10 +2210,11 @@ class REDcania:
         self.servidor.quitar(viejas)               # flujos de un camrec que ya no esta abierto
         if getattr(self, 'exp_cancelado', False):
             self.exp_cancelado = False
-            try:
-                os.remove(dst)
-            except OSError:
-                pass
+            if not dst.lower().endswith('.camrec'):
+                try:
+                    os.remove(dst)
+                except OSError:
+                    pass
             self._estado('Conversion cancelada.')
         elif rc == 0:
             self._estado(f'Conversion terminada: {dst}')
@@ -1876,11 +2238,30 @@ class REDcania:
             st = self.player.get_state()
             self.btn_play.config(text=self.ic['pausa' if st == vlc.State.Playing else 'play'])
             largo, t = self.player.get_length(), self.player.get_time()
+            if t > 0 or largo > 0:
+                self.reprodujo = True
+            if not self.fallo_avisado:
+                motivo = None
+                if st == vlc.State.Error:
+                    motivo = 'VLC dio un error al reproducir (codec no soportado o archivo danado).'
+                elif st == vlc.State.Ended and not self.reprodujo:
+                    motivo = 'VLC no encontro video ni audio que reproducir en el archivo.'
+                elif not self.reprodujo and time.time() - self.t_inicio > 20:
+                    motivo = 'Pasaron 20 segundos y VLC no consiguio empezar a reproducirlo.'
+                if motivo:
+                    self.fallo_avisado = self.fin_manejado = True
+                    self.player.stop()
+                    self.player_audio.stop()
+                    self.fuente = None
+                    self._error_carga(motivo)
+                    self.root.after(200, self._tick)
+                    return
             if largo > 0:
                 self.largo_conocido = largo
             if self.con_audio and self.player_audio.get_length() > 0:
                 self.largo_audio = self.player_audio.get_length()
             self._sincronizar()
+            self._ambito_tick(st)
             if not self.arrastrando and largo > 0 and st not in (vlc.State.Stopped,):
                 self.pos_barra = max(0.0, min(1.0, t / largo))
                 self._pintar_barra()
@@ -1896,12 +2277,9 @@ class REDcania:
                 else:
                     self.pos_barra = 1
                     self._pintar_barra()
-            if st == vlc.State.Error and not self.fin_manejado:
-                self.fin_manejado = True
-                self._portada('VLC no pudo reproducir este archivo.')
-                self._estado('Error de reproduccion: puede que el codec no este soportado o el archivo este danado.')
         else:
             self.btn_play.config(text=self.ic['play'])
+            self._ambito_cerrar()
         self.root.after(200, self._tick)
 
     def _mensaje(self, msg):
@@ -1963,8 +2341,17 @@ class REDcania:
         elif tipo_msg == 'aviso_sync':
             if msg[1] == self.token:
                 self._estado(f'Video y sonido por separado (la sincronizacion puede variar): {msg[2]}')
+        elif tipo_msg == 'ambito':
+            (donde, ref), muestras = msg[1], msg[2]
+            self.ambito_ocupado = False
+            if donde == 'render' and ref.winfo_exists():
+                dibujar_ambito(ref, muestras, 480, 270)
         elif tipo_msg == 'exp_prog':
             self.prog['value'] = msg[1]
+            v = getattr(self, 'win_render', None)
+            if v is not None and v.winfo_exists():
+                self.render_barra['value'] = msg[1]
+                self.render_pct.config(text=f'{msg[1]}% completado')
             self._estado(f'Convirtiendo a {os.path.basename(self.exp_dst)}... {msg[1]}%')
         elif tipo_msg == 'exp_fin':
             self._fin_exportacion(msg[1], msg[2])
@@ -1988,6 +2375,7 @@ class REDcania:
                                  'Nunca modifica el archivo original.')
 
     def salir(self):
+        self._ambito_cerrar()
         if self.exp_proc:
             if not messagebox.askyesno(APP, 'Hay una conversion en curso. Cancelarla y salir?'):
                 return
@@ -2015,84 +2403,141 @@ class REDcania:
 
 
 class Banner:
-    """Pantalla de presentacion: aparece con un fundido, muestra el logo y una barra
-    de carga, y se va. Un clic la salta."""
+    """Presentacion: solo el logo, sin fondo, con un fundido. Un clic la salta."""
 
-    ANCHO, ALTO, DURACION = 560, 320, 1800      # ms visibles (sin contar los fundidos)
+    DURACION, FUNDIDO = 1800, 300                # ms
 
     def __init__(self, root, al_terminar):
         self.root, self.al_terminar, self.hecho = root, al_terminar, False
+        self._alfa = None
+        try:
+            from PIL import Image
+            for nombre in ('logo_nombre.png', 'logo.png'):
+                p = os.path.join(RECURSOS, nombre)
+                if os.path.exists(p):
+                    im = Image.open(p).convert('RGBA')
+                    break
+            im.thumbnail((500, 260), Image.LANCZOS)
+            im = self._con_sombra(self._sin_filo(im))
+        except Exception:                        # sin logo no hay presentacion
+            root.after(0, al_terminar)
+            return
         w = self.w = tk.Toplevel(root)
         w.overrideredirect(True)                 # sin bordes ni barra de titulo
         w.attributes('-topmost', True)
+        x = (w.winfo_screenwidth() - im.width) // 2
+        y = (w.winfo_screenheight() - im.height) // 2
+        w.geometry(f'{im.width}x{im.height}+{x}+{y}')
+        w.bind('<Button-1>', lambda e: self.cerrar())
         try:
-            w.attributes('-alpha', 0.0)
-        except tk.TclError:
-            pass
-        x = (w.winfo_screenwidth() - self.ANCHO) // 2
-        y = (w.winfo_screenheight() - self.ALTO) // 2
-        w.geometry(f'{self.ANCHO}x{self.ALTO}+{x}+{y}')
-        c = self.c = tk.Canvas(w, width=self.ANCHO, height=self.ALTO, bg='#0b0b0b',
-                               highlightthickness=1, highlightbackground=ROJO_OSC)
-        c.pack()
-
-        carpeta = RECURSOS
-        self._img = None
-        try:
-            from PIL import Image, ImageTk
-            for nombre in ('logo_nombre.png', 'logo.png'):
-                p = os.path.join(carpeta, nombre)
-                if os.path.exists(p):
-                    im = Image.open(p).convert('RGBA')
-                    alto = 190
-                    ancho = int(im.width * alto / im.height)
-                    if ancho > self.ANCHO - 60:
-                        ancho = self.ANCHO - 60
-                        alto = int(im.height * ancho / im.width)
-                    self._img = ImageTk.PhotoImage(im.resize((ancho, alto), Image.LANCZOS))
-                    break
+            if WINDOWS:
+                self._alfa = self._capas(w, im, x, y)
+            else:
+                self._simple(w, im)
         except Exception:
-            pass
-        if self._img:
-            c.create_image(self.ANCHO // 2, 125, image=self._img)
-        else:
-            c.create_text(self.ANCHO // 2 - 2, 125, text='RED', fill=ROJO, font=('Segoe UI', 40, 'bold'), anchor='e')
-            c.create_text(self.ANCHO // 2, 125, text='cania', fill='white', font=('Segoe UI', 40), anchor='w')
-
-        c.create_text(self.ANCHO // 2, 238, text='Reproductor de grabaciones .camrec',
-                      fill='#9a9a9a', font=('Segoe UI', 10))
-        self.y_barra = 268
-        c.create_rectangle(60, self.y_barra, self.ANCHO - 60, self.y_barra + 3, fill='#2a2a2a', outline='')
-        self.barra = c.create_rectangle(60, self.y_barra, 60, self.y_barra + 3, fill=ROJO, outline='')
-        self.texto = c.create_text(60, self.y_barra + 16, text='Iniciando...', fill='#6f6f6f',
-                                   font=('Segoe UI', 8), anchor='w')
-        c.create_text(self.ANCHO - 60, self.y_barra + 16, text=f'v{VERSION}', fill='#6f6f6f',
-                      font=('Segoe UI', 8), anchor='e')
-        for wd in (w, c):
-            wd.bind('<Button-1>', lambda e: self.cerrar())
-        self.pasos = ['Iniciando...', 'Cargando motor de video...', 'Preparando lector de camrec...', 'Listo']
+            self._simple(w, im)
         self.t0 = time.time()
         self._animar()
+
+    @staticmethod
+    def _sin_filo(im):
+        """Quita el filo blanco que dejo el recorte del logo: come 1-2 px de borde, pero solo
+        donde hay rojo cerca, para no adelgazar las letras blancas."""
+        from PIL import Image, ImageChops, ImageFilter
+        r, g, b, a = im.split()
+        rojo = ImageChops.multiply(r.point(lambda v: 255 if v > 150 else 0),
+                                   g.point(lambda v: 255 if v < 170 else 0))
+        rojo = ImageChops.multiply(rojo, a.point(lambda v: 255 if v > 100 else 0))
+        cerca = rojo.filter(ImageFilter.MaxFilter(9))
+        recortado = a.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.6))
+        im.putalpha(Image.composite(ImageChops.darker(a, recortado), a, cerca))
+        return im
+
+    @staticmethod
+    def _con_sombra(im):
+        """Pone detras del logo una sombra negra difuminada, para que se lea sobre fondos claros."""
+        from PIL import Image, ImageChops, ImageFilter
+        m = 40                                   # margen para que la sombra no se corte
+        silueta = Image.new('L', (im.width + 2 * m, im.height + 2 * m), 0)
+        silueta.paste(im.getchannel('A'), (m + 6, m + 8))          # desplazada abajo a la derecha
+        silueta = silueta.filter(ImageFilter.GaussianBlur(11)).point(lambda v: min(255, int(v * 1.3)))
+        borde = Image.new('L', silueta.size, 0)    # segunda sombra pegada al borde: realza las letras
+        borde.paste(im.getchannel('A'), (m + 2, m + 2))
+        borde = borde.filter(ImageFilter.GaussianBlur(3)).point(lambda v: min(255, int(v * 1.5)))
+        silueta = ImageChops.lighter(silueta, borde)
+        lienzo = Image.new('RGBA', silueta.size, (0, 0, 0, 0))
+        lienzo.putalpha(silueta)
+        lienzo.alpha_composite(im, (m, m))
+        return lienzo
+
+    def _simple(self, w, im):
+        """Mac: ventana transparente. Linux (Tk no puede): fondo oscuro del tamano del logo."""
+        from PIL import ImageTk
+        fondo = '#0b0b0b'
+        if MAC:
+            w.attributes('-transparent', True)
+            fondo = 'systemTransparent'
+            w.config(bg=fondo)
+        self._img = ImageTk.PhotoImage(im)
+        l = tk.Label(w, image=self._img, bg=fondo, bd=0)
+        l.pack()
+        l.bind('<Button-1>', lambda e: self.cerrar())
+
+    def _capas(self, w, im, x, y):
+        """Windows: ventana por capas con la transparencia de cada pixel del PNG."""
+        import ctypes
+        from ctypes import wintypes as wt
+        from PIL import Image, ImageChops
+        u, g = ctypes.WinDLL('user32'), ctypes.WinDLL('gdi32')
+        H, P = wt.HANDLE, ctypes.c_void_p
+        u.GetAncestor.restype, u.GetAncestor.argtypes = wt.HWND, [wt.HWND, wt.UINT]
+        u.GetWindowLongW.argtypes = [wt.HWND, ctypes.c_int]
+        u.SetWindowLongW.argtypes = [wt.HWND, ctypes.c_int, wt.LONG]
+        u.GetDC.restype, u.GetDC.argtypes = H, [wt.HWND]
+        g.CreateCompatibleDC.restype, g.CreateCompatibleDC.argtypes = H, [H]
+        g.CreateDIBSection.restype = H
+        g.CreateDIBSection.argtypes = [H, P, wt.UINT, ctypes.POINTER(P), H, wt.DWORD]
+        g.SelectObject.argtypes = [H, H]
+        u.UpdateLayeredWindow.argtypes = [wt.HWND, H, P, P, H, P, wt.DWORD, P, wt.DWORD]
+
+        w.update_idletasks()
+        hwnd = u.GetAncestor(w.winfo_id(), 2)
+        u.SetWindowLongW(hwnd, -20, u.GetWindowLongW(hwnd, -20) | 0x80000)     # WS_EX_LAYERED
+
+        class BMI(ctypes.Structure):
+            _fields_ = [('tam', wt.DWORD), ('ancho', wt.LONG), ('alto', wt.LONG), ('planos', wt.WORD),
+                        ('bits', wt.WORD), ('compresion', wt.DWORD), ('resto', wt.DWORD * 5)]
+
+        bmi = BMI(40, im.width, -im.height, 1, 32, 0)
+        pantalla = u.GetDC(None)
+        dc, bits = g.CreateCompatibleDC(pantalla), P()
+        mapa = g.CreateDIBSection(dc, ctypes.byref(bmi), 0, ctypes.byref(bits), None, 0)
+        g.SelectObject(dc, mapa)
+        r, v, az, al = im.split()                  # Windows quiere BGRA con el color premultiplicado
+        datos = Image.merge('RGBA', [ImageChops.multiply(c, al) for c in (az, v, r)] + [al]).tobytes()
+        ctypes.memmove(bits, datos, len(datos))
+        pos, dim, cero = wt.POINT(x, y), wt.SIZE(im.width, im.height), wt.POINT(0, 0)
+
+        def alfa(a):
+            mezcla = (ctypes.c_ubyte * 4)(0, 0, int(a * 255), 1)
+            u.UpdateLayeredWindow(hwnd, pantalla, ctypes.byref(pos), ctypes.byref(dim), dc,
+                                  ctypes.byref(cero), 0, mezcla, 2)
+        alfa(0)
+        return alfa
 
     def _animar(self):
         if self.hecho:
             return
         ms = (time.time() - self.t0) * 1000
-        fundido, total = 300, self.DURACION + 600
-        if ms < fundido:
-            alfa = ms / fundido
-        elif ms > total - fundido:
-            alfa = max(0.0, (total - ms) / fundido)
+        total = self.DURACION + 2 * self.FUNDIDO
+        a = max(0.0, min(1.0, ms / self.FUNDIDO, (total - ms) / self.FUNDIDO))
+        if self._alfa:
+            self._alfa(a)
         else:
-            alfa = 1.0
-        try:
-            self.w.attributes('-alpha', alfa)
-        except tk.TclError:
-            pass
-        avance = min(1.0, max(0.0, (ms - fundido) / self.DURACION))
-        avance = 1 - (1 - avance) ** 2                  # rapida al principio, frena al final
-        self.c.coords(self.barra, 60, self.y_barra, 60 + (self.ANCHO - 120) * avance, self.y_barra + 3)
-        self.c.itemconfig(self.texto, text=self.pasos[min(len(self.pasos) - 1, int(avance * len(self.pasos)))])
+            try:
+                self.w.attributes('-alpha', a)
+            except tk.TclError:
+                pass
         if ms >= total:
             self.cerrar()
         else:
@@ -2107,7 +2552,12 @@ class Banner:
 
 
 def main():
-    root = TkinterDnD.Tk() if TkinterDnD else tk.Tk()
+    global DND_FILES
+    try:
+        root = TkinterDnD.Tk() if TkinterDnD else tk.Tk()
+    except Exception:                            # p. ej. Linux de 32 bits: tkinterdnd2 no trae su libreria
+        DND_FILES = None
+        root = tk.Tk()
     root.withdraw()                              # el reproductor espera a que acabe el banner
     app = REDcania(root, [])
     iniciales = sys.argv[1:]
@@ -2119,6 +2569,11 @@ def main():
         if iniciales:
             root.after(200, lambda: app._abrir_rutas(iniciales))
 
+    sonido = os.path.join(RECURSOS, 'start.wav')
+    if os.path.exists(sonido):                   # con VLC: suena igual en Windows, Linux y Mac
+        app.sonido_inicio = app.vlc.media_player_new()
+        app.sonido_inicio.set_media(app.vlc.media_new_path(os.path.normpath(sonido)))
+        app.sonido_inicio.play()
     Banner(root, mostrar)
     root.mainloop()
 

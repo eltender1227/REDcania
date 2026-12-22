@@ -25,7 +25,7 @@ pip install pyinstaller pillow python-vlc olefile tkinterdnd2 imageio-ffmpeg
 pyinstaller --noconfirm --clean --windowed --name REDcania \
     --icon "$RAIZ/icono.png" --osx-bundle-identifier io.github.eltender1227.redcania \
     --distpath "$TRABAJO/dist" --workpath "$TRABAJO/pyi" --specpath "$TRABAJO/pyi" \
-    --add-data "$RAIZ/logo.png:." --add-data "$RAIZ/logo_nombre.png:." \
+    --add-data "$RAIZ/logo.png:." --add-data "$RAIZ/logo_nombre.png:." --add-data "$RAIZ/start.wav:." \
     --add-data "$RAIZ/icono.png:." --add-data "$RAIZ/REDcania.ico:." \
     --collect-all tkinterdnd2 --hidden-import olefile --exclude-module imageio_ffmpeg \
     "$RAIZ/REDcania.pyw"

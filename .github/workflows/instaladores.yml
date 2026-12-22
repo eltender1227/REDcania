@@ -46,6 +46,34 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ inputs.etiqueta }}" dist/linux/* --clobber
 
+  linux32:
+    name: Linux x86 (32 bits)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar y probar dentro de Debian 12 de 32 bits
+        run: |
+          docker run --rm --platform linux/386 -v "$PWD:/src" -w /src i386/debian:bookworm linux32 bash -c '
+            set -e
+            apt-get update
+            apt-get install -y --no-install-recommends python3 python3-venv python3-tk python3-pil python3-pil.imagetk \
+              binutils git curl ca-certificates cmake make g++ patchelf vlc ffmpeg xvfb xauth
+            bash instalador/linux/construir_linux.sh
+            set +e
+            xvfb-run -a timeout 20 build/linux/dist/REDcania/REDcania
+            codigo=$?
+            echo "codigo: $codigo (124 = seguia abierto tras 20 s, bien)"
+            [ "$codigo" = 124 ]'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: REDcania-linux-x86
+          path: dist/linux/*
+      - name: Subir a la release
+        if: ${{ inputs.etiqueta != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.etiqueta }}" dist/linux/* --clobber
+
   macos:
     name: macOS ${{ matrix.etiqueta }}
     runs-on: ${{ matrix.runner }}

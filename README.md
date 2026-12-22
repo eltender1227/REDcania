@@ -18,12 +18,16 @@ Si tienes un disco o una carpeta llena de archivos `.camrec` de hace años y ya 
 - **Convierte a otros formatos** con FFmpeg:
   - Video: MP4 (H.264 o H.265), MKV, WebM (VP9), AVI y GIF.
   - Solo audio: MP3 y WAV.
+  - **CAMREC** (experimental): se abre en REDcania; no está probado en Camtasia.
   - Tres calidades: alta, normal y pequeña.
+  - Ventana de renderizado con vista previa y barra de progreso.
+- **Música con visualizador "Ámbito"**: al reproducir audio se ve la onda en verde; al convertir una canción a video, esa onda es la imagen.
+- **Log de error**: si un archivo no se puede cargar, muestra los detalles y permite copiarlos.
 - **Subtítulos automáticos con IA (Whisper)**, *opcional*:
   - Transcribe la voz de la grabación **sin internet**, en tu propio equipo.
   - Puede traducir al inglés.
   - Guarda los subtítulos en `.srt` y los vuelve a cargar solos la próxima vez que abras ese video.
-- **También abre videos normales** (`.avi`, `.mp4`, `.mkv`, `.mov`, `.wmv`) y puedes cargar tus propios subtítulos `.srt`.
+- **También abre videos y audio normales** (MP4, MKV, AVI, WEBM, FLV, MPG, TS, MP3, FLAC, OGG y más) y puedes cargar tus propios subtítulos `.srt`.
 
 **Privacidad:** todo pasa en tu computadora. REDcania no sube tus grabaciones a ningún sitio.
 
@@ -33,10 +37,13 @@ Todo está en [Releases](https://github.com/eltender1227/REDcania/releases/lates
 
 | Sistema | Archivo | Notas |
 |---|---|---|
-| **Windows 10 / 11** (64 bits) | `REDcania-1.0-windows-x64-instalador.exe` | Trae VLC incluido. Whisper (subtítulos) es una casilla opcional del instalador. |
+| **Windows** (64 bits) | `REDcania-1.0-windows-x64-instalador.exe` | Trae VLC incluido. Whisper (subtítulos) es una casilla opcional del instalador. |
 | **Linux** (64 bits, Debian/Ubuntu/Mint…) | `redcania_1.0_amd64.deb` | Necesita VLC (`sudo apt install vlc`). Subtítulos: instala también `redcania-whisper_1.0_amd64.deb` (opcional). |
 | **Linux** (otras distribuciones) | `REDcania-1.0-linux-x64.tar.gz` | Portable: descomprime y ejecuta `REDcania`. Subtítulos: descomprime `REDcania-whisper-…tar.gz` en `~/.local/share/REDcania/`. |
+| **Linux** (32 bits, Debian 12 o más nuevo) | `redcania_1.0_i386.deb` | Instala con `sudo apt install ./redcania_1.0_i386.deb` para que traiga VLC y FFmpeg. Sin arrastrar y soltar. |
 | **macOS** (Apple Silicon o Intel) | `REDcania-1.0-macos-arm64.dmg` / `…-intel.dmg` | **Experimental**. Necesita VLC instalado. Subtítulos: descomprime `REDcania-whisper-…zip` en `~/Library/Application Support/REDcania/`. |
+
+Para Windows de 32 bits: `REDcania-1.0-windows-x86-instalador.exe`.
 
 Los instaladores **no están firmados**:
 - En **Windows** aparece el aviso azul de SmartScreen: pulsa *Más información* → *Ejecutar de todas formas*.

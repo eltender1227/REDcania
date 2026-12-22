@@ -14,6 +14,10 @@ if [ "$(uname)" = "Darwin" ]; then
     # macOS: binario estatico; en Apple Silicon usa Metal, en Intel AVX2 (todos los Mac Intel desde 2013)
     OPC+=(-DBUILD_SHARED_LIBS=OFF)
     if [ "$(uname -m)" = "x86_64" ]; then OPC+=(-DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON); fi
+elif [ "$(uname -m)" = "i686" ]; then
+    # Linux 32 bits: sin AVX, para que arranque en cualquier procesador con SSE2
+    OPC+=(-DBUILD_SHARED_LIBS=OFF -DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_FMA=OFF -DGGML_F16C=OFF
+          -DCMAKE_C_FLAGS="-msse2 -mfpmath=sse" -DCMAKE_CXX_FLAGS="-msse2 -mfpmath=sse")
 else
     # Linux: una libreria por tipo de procesador; whisper elige la mejor al arrancar (como en Windows)
     OPC+=(-DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON)
