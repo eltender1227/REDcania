@@ -62,8 +62,10 @@ jobs:
             set -e
             apt-get update
             apt-get install -y --no-install-recommends python3 python3-venv python3-tk python3-pil python3-pil.imagetk libpython3.11 \
-              binutils git curl ca-certificates cmake make g++ patchelf vlc ffmpeg xvfb xauth
+              binutils git curl ca-certificates cmake make g++ patchelf
             bash instalador/linux/construir_linux.sh
+            # VLC despues de compilar (como en 64 bits): si no, PyInstaller empaqueta un libvlc sin complementos
+            apt-get install -y vlc ffmpeg xvfb xauth
             set +e
             xvfb-run -a timeout 20 build/linux/dist/REDcania/REDcania
             codigo=$?
