@@ -37,7 +37,9 @@ ArchitecturesInstallIn64BitMode=x64compatible
 #endif
 OutputDir={#SourcePath}salida
 OutputBaseFilename=REDcania-{#Version}-windows-{#Arq}-instalador
-SetupIconFile={#Raiz}\REDcania.ico
+SetupIconFile={#SourcePath}caja.ico
+WizardImageFile={#SourcePath}imagen_grande.bmp
+WizardSmallImageFile={#SourcePath}imagen_pequena.bmp
 UninstallDisplayIcon={app}\REDcania.exe
 UninstallDisplayName=REDcania {#Version}
 Compression=lzma2/max
