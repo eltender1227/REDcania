@@ -58,8 +58,18 @@ REDcania $VERSION para macOS ($ARQ) - EXPERIMENTAL
 Subtitulos con IA (opcional): descarga REDcania-whisper-$VERSION-macos-$ARQ.zip
 y descomprimelo en:  ~/Library/Application Support/REDcania/
 EOF
-hdiutil create -volname "REDcania" -srcfolder "$TRABAJO/dmg" -ov -format UDZO \
-    "$SALIDA/REDcania-$VERSION-macos-$ARQ.dmg"
+DMG="$SALIDA/REDcania-$VERSION-macos-$ARQ.dmg"
+# icono de la caja para el disco: se crea un dmg escribible, se marca y se comprime
+mkdir -p "$TRABAJO/caja.iconset"
+for t in 16 32 128 256; do
+    sips -z $t $t "$RAIZ/instalador/caja.png" --out "$TRABAJO/caja.iconset/icon_${t}x${t}.png" >/dev/null
+done
+iconutil -c icns "$TRABAJO/caja.iconset" -o "$TRABAJO/dmg/.VolumeIcon.icns"
+hdiutil create -volname "REDcania" -srcfolder "$TRABAJO/dmg" -ov -format UDRW -fs HFS+ "$TRABAJO/rw.dmg"
+hdiutil attach "$TRABAJO/rw.dmg" -nobrowse -mountpoint "$TRABAJO/montado"
+SetFile -a C "$TRABAJO/montado" || echo "AVISO: no se pudo poner el icono al disco"
+hdiutil detach "$TRABAJO/montado"
+hdiutil convert "$TRABAJO/rw.dmg" -format UDZO -ov -o "$DMG"
 
 # --- Whisper (aparte)
 bash "$RAIZ/instalador/compilar_whisper.sh" "$TRABAJO/whisper"

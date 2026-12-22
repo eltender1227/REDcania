@@ -28,6 +28,8 @@ AppUpdatesURL=https://github.com/eltender1227/REDcania/releases
 DefaultDirName={autopf}\REDcania
 DefaultGroupName=REDcania
 DisableProgramGroupPage=yes
+; Inno la oculta por defecto: asi la imagen de la caja sale al empezar y al terminar
+DisableWelcomePage=no
 DisableDirPage=no
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
