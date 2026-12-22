@@ -3,7 +3,7 @@ Uso: python herramientas/imagen_instalador.py"""
 import math
 import os
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H, K = 330, 630, 4                       # se dibuja a 4x y se reduce para suavizar los bordes
@@ -49,4 +49,9 @@ borde.paste(rojas, (x, y))
 borde = borde.filter(ImageFilter.GaussianBlur(2 * K)).point(lambda v: min(255, v * 6))
 fondo.paste(BLANCO, (0, 0), borde)
 fondo.paste(logo, (x, y), logo)
+try:
+    letra = ImageFont.truetype('segoeuib.ttf', 25 * K)
+except OSError:
+    letra = ImageFont.truetype('DejaVuSans-Bold.ttf', 25 * K)
+ImageDraw.Draw(fondo).text((W * K // 2, (H - 26) * K), 'ElTender1227', font=letra, fill=BLANCO, anchor='ms')
 fondo.resize((W, H), Image.LANCZOS).save(os.path.join(RAIZ, 'instalador', 'imagen_grande.bmp'))
