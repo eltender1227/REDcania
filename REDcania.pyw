@@ -2557,6 +2557,8 @@ def main():
         root = TkinterDnD.Tk() if TkinterDnD else tk.Tk()
     except Exception:                            # p. ej. Linux de 32 bits: tkinterdnd2 no trae su libreria
         DND_FILES = None
+        if tk._default_root:                     # quedo a medias una ventana: si no se quita,
+            tk._default_root.destroy()           # las imagenes se crean en ella y no en la buena
         root = tk.Tk()
     root.withdraw()                              # el reproductor espera a que acabe el banner
     app = REDcania(root, [])
