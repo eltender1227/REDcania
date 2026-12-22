@@ -10,6 +10,10 @@ on:
         description: "Release donde subir los archivos (ej. v1.0). Vacio = solo artefactos"
         required: false
         default: ""
+      solo_linux32:
+        description: "Compilar solo Linux de 32 bits"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -17,6 +21,7 @@ permissions:
 jobs:
   linux:
     name: Linux x64
+    if: ${{ !inputs.solo_linux32 }}
     runs-on: ubuntu-22.04          # glibc antigua: funciona en mas distribuciones
     steps:
       - uses: actions/checkout@v4
@@ -56,7 +61,7 @@ jobs:
           docker run --rm --platform linux/386 -v "$PWD:/src" -w /src i386/debian:bookworm linux32 bash -c '
             set -e
             apt-get update
-            apt-get install -y --no-install-recommends python3 python3-venv python3-tk python3-pil python3-pil.imagetk \
+            apt-get install -y --no-install-recommends python3 python3-venv python3-tk python3-pil python3-pil.imagetk libpython3.11 \
               binutils git curl ca-certificates cmake make g++ patchelf vlc ffmpeg xvfb xauth
             bash instalador/linux/construir_linux.sh
             set +e
@@ -76,6 +81,7 @@ jobs:
 
   macos:
     name: macOS ${{ matrix.etiqueta }}
+    if: ${{ !inputs.solo_linux32 }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
