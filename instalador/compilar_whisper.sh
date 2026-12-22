@@ -29,7 +29,7 @@ cp "$(find build -type f -name whisper-cli | head -n1)" "$SALIDA/whisper-cli"
 if [ "$(uname)" != "Darwin" ]; then
     find build -name '*.so*' \( -type f -o -type l \) -exec cp -P {} "$SALIDA/" \;
     for f in "$SALIDA"/whisper-cli "$SALIDA"/*.so*; do
-        [ -L "$f" ] || patchelf --set-rpath '$ORIGIN' "$f"
+        [ -L "$f" ] || [ ! -e "$f" ] || patchelf --set-rpath '$ORIGIN' "$f"
     done
 fi
 chmod +x "$SALIDA/whisper-cli"
