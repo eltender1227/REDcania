@@ -2,8 +2,6 @@
 
 <img src="logo_readme.png" alt="REDcania" width="440">
 
-# REDcania
-
 **The Old Recording Player!**
 
 Reproductor y conversor de grabaciones `.camrec` para Windows, Linux y macOS, con interfaz gráfica.
