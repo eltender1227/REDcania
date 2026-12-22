@@ -29,7 +29,7 @@ import tkinter.font as tkfont
 from tkinter import ttk, filedialog, messagebox, simpledialog
 
 APP = 'REDcania'
-VERSION = '1.0'
+VERSION = '1.1'
 ROJO = '#d91f26'
 ROJO_OSC = '#a3161b'
 GRIS_FONDO = '#f0f0f0'

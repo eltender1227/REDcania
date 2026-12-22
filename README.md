@@ -37,13 +37,13 @@ Todo está en [Releases](https://github.com/eltender1227/REDcania/releases/lates
 
 | Sistema | Archivo | Notas |
 |---|---|---|
-| **Windows** (64 bits) | `REDcania-1.0-windows-x64-instalador.exe` | Trae VLC incluido. Whisper (subtítulos) es una casilla opcional del instalador. |
-| **Linux** (64 bits, Debian/Ubuntu/Mint…) | `redcania_1.0_amd64.deb` | Necesita VLC (`sudo apt install vlc`). Subtítulos: instala también `redcania-whisper_1.0_amd64.deb` (opcional). |
-| **Linux** (otras distribuciones) | `REDcania-1.0-linux-x64.tar.gz` | Portable: descomprime y ejecuta `REDcania`. Subtítulos: descomprime `REDcania-whisper-…tar.gz` en `~/.local/share/REDcania/`. |
-| **Linux** (32 bits, Debian 12 o más nuevo) | `redcania_1.0_i386.deb` | Instala con `sudo apt install ./redcania_1.0_i386.deb` para que traiga VLC y FFmpeg. Sin arrastrar y soltar. |
-| **macOS** (Apple Silicon o Intel) | `REDcania-1.0-macos-arm64.dmg` / `…-intel.dmg` | **Experimental**. Necesita VLC instalado. Subtítulos: descomprime `REDcania-whisper-…zip` en `~/Library/Application Support/REDcania/`. |
+| **Windows** (64 bits) | `REDcania-1.1-windows-x64-instalador.exe` | Trae VLC incluido. Whisper (subtítulos) es una casilla opcional del instalador. |
+| **Linux** (64 bits, Debian/Ubuntu/Mint…) | `redcania_1.1_amd64.deb` | Necesita VLC (`sudo apt install vlc`). Subtítulos: instala también `redcania-whisper_1.1_amd64.deb` (opcional). |
+| **Linux** (otras distribuciones) | `REDcania-1.1-linux-x64.tar.gz` | Portable: descomprime y ejecuta `REDcania`. Subtítulos: descomprime `REDcania-whisper-…tar.gz` en `~/.local/share/REDcania/`. |
+| **Linux** (32 bits, Debian 12 o más nuevo) | `redcania_1.1_i386.deb` | Instala con `sudo apt install ./redcania_1.1_i386.deb` para que traiga VLC y FFmpeg. Sin arrastrar y soltar. |
+| **macOS** (Apple Silicon o Intel) | `REDcania-1.1-macos-arm64.dmg` / `…-intel.dmg` | **Experimental**. Necesita VLC instalado. Subtítulos: descomprime `REDcania-whisper-…zip` en `~/Library/Application Support/REDcania/`. |
 
-Para Windows de 32 bits: `REDcania-1.0-windows-x86-instalador.exe`.
+Para Windows de 32 bits: `REDcania-1.1-windows-x86-instalador.exe`.
 
 Los instaladores **no están firmados**:
 - En **Windows** aparece el aviso azul de SmartScreen: pulsa *Más información* → *Ejecutar de todas formas*.
