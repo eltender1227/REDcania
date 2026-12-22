@@ -1,6 +1,30 @@
+<div align="center">
+
+<img src="logo_readme.png" alt="REDcania" width="440">
+
 # REDcania
 
-**Reproductor de grabaciones `.camrec`**: abre, mira y convierte las grabaciones de pantalla viejas de Camtasia Studio sin tener Camtasia instalado.
+**The Old Recording Player!**
+
+Reproductor y conversor de grabaciones `.camrec` para Windows, Linux y macOS, con interfaz gráfica.
+
+<p>
+  <a href="https://github.com/eltender1227/REDcania/releases/latest"><img src="https://img.shields.io/github/v/release/eltender1227/REDcania?style=for-the-badge&label=release&color=2ea44f" alt="Release"></a>
+  <a href="https://github.com/eltender1227/REDcania/releases"><img src="https://img.shields.io/github/downloads/eltender1227/REDcania/total?style=for-the-badge&label=downloads&color=1f6feb" alt="Descargas"></a>
+  <a href="https://github.com/eltender1227/REDcania/issues"><img src="https://img.shields.io/github/issues/eltender1227/REDcania?style=for-the-badge&label=issues&color=d29922" alt="Issues"></a>
+  <a href="https://github.com/eltender1227/REDcania/releases/latest"><img src="https://img.shields.io/badge/windows-64%20y%2032%20bits-0078d4?style=for-the-badge" alt="Windows"></a>
+  <br>
+  <a href="https://github.com/eltender1227/REDcania/releases/latest"><img src="https://img.shields.io/badge/linux-64%20y%2032%20bits-fcc624?style=for-the-badge&logo=linux&logoColor=white" alt="Linux"></a>
+  <a href="https://github.com/eltender1227/REDcania/releases/latest"><img src="https://img.shields.io/badge/macOS-intel%20y%20apple-999999?style=for-the-badge&logo=apple&logoColor=white" alt="macOS"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.13-3776ab?style=for-the-badge&logo=python&logoColor=white" alt="Python"></a>
+  <a href="https://www.videolan.org/"><img src="https://img.shields.io/badge/motor-VLC-e00000?style=for-the-badge" alt="Motor"></a>
+</p>
+
+[Descargar](https://github.com/eltender1227/REDcania/releases/latest) · [Reportar un error](https://github.com/eltender1227/REDcania/issues) · [Ver novedades](https://github.com/eltender1227/REDcania/releases/latest) · [Página web](https://eltender1227.github.io/REDcania/) · [YTLoader](https://eltender1227.github.io/YTLoader/)
+
+</div>
+
+---
 
 Si tienes un disco o una carpeta llena de archivos `.camrec` de hace años y ya no puedes abrirlos, REDcania es para eso.
 
